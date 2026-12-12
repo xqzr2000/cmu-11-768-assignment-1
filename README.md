@@ -10,11 +10,22 @@ In the walkthrough, I show how a human engineer would investigate the bug, how t
 
 ## How the agents use ReAct
 
-CMU based this assignment on Yao et al.’s paper [*ReAct: Synergizing Reasoning and Acting in Language Models*](https://arxiv.org/abs/2210.03629). ReAct connects reasoning with action. The model decides what to try, the harness runs a tool, and the model uses the result to decide what to do next.
+This assignment builds on Yao et al.’s paper [*ReAct: Synergizing Reasoning and Acting in Language Models*](https://arxiv.org/abs/2210.03629). The model reasons about what to try, asks the harness to run a tool and uses the result, called an *observation*, to decide what to do next.
 
-For example, the coding agent reproduced a [server error after checkmate](tasks/chess-terminal-move/problem_statement.md). The app was still asking Black to move after White had won. The agent added a check for a finished game, then ran tests to verify that Black still replies during ordinary play.
+I used the same [`Agent.run()` loop](src/assignment/agent/base.py#L548-L577) for both agents. Each result informs the next decision until the agent finishes or reaches its step limit.
 
-I used the same [ReAct loop](src/assignment/agent/base.py#L548-L577) for both agents. After a command, the coding agent reads the terminal output. After a move, the chess agent reads the updated board.
+```mermaid
+flowchart LR
+    R["Reason<br/>Choose the next action"]
+    R -->|CodeAgent| C["Act<br/>Run a command"]
+    R -->|ChessAgent| M["Act<br/>Play a move"]
+    C --> O["Observe<br/>Output and exit code"]
+    M --> B["Observe<br/>Board and game status"]
+    O --> R
+    B --> R
+```
+
+In the [chess app repair](tasks/chess-terminal-move/problem_statement.md), the coding agent reproduced a server error after checkmate. It found that the app still asked Black to move after White had won, added a check for a finished game and tested that Black still replied during ordinary play.
 
 ## How the sandbox fits
 
