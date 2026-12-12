@@ -1,16 +1,35 @@
 # CMU 11-768 Assignment 1 · A reusable Docker sandbox for AI agents
 
-We built [`agent-sandbox-runtime`](packages/agent-sandbox-runtime/), a Python package that runs agent commands in disposable Docker containers. A coding agent used it to repair a chess app. A second agent played on the repaired server. In [Assignment 2](https://github.com/xqzr2000/cmu-11-768-assignment-2), we reused the same Python package to run chart scripts against data files.
+I’m a data science student at Pitt. This is my non-credit adaptation of [CMU’s assignment](https://github.com/cmu-agents/assignment-1/blob/main/ASSIGNMENT.md).
+
+I built [`agent-sandbox-runtime`](packages/agent-sandbox-runtime/), a Python package that runs agent commands in disposable Docker containers. A coding agent used it to repair a chess app. A second agent played on the repaired server. In [Assignment 2](https://github.com/xqzr2000/cmu-11-768-assignment-2), I reused the package to run chart scripts against data files.
 
 **[Read the project walkthrough](notebooks/CMU_11_768_Assignment_1_Project_Walkthrough.ipynb)** · [Open in Colab](https://colab.research.google.com/github/xqzr2000/cmu-11-768-assignment-1/blob/main/notebooks/CMU_11_768_Assignment_1_Project_Walkthrough.ipynb)
 
-The notebook walks through the chess bug as a human engineer would, then shows how the agent solved it and how we tested the fix. It explains who did what, why we changed the course setup and how all three projects fit together. Read the saved outputs on GitHub or run the exercises on a CPU without Docker or API keys.
+In the walkthrough, I show how a human engineer would investigate the bug, how the coding agent solved it and how I tested the fix. I also explain my design choices, who contributed what and how the three projects fit together. You can read the saved outputs on GitHub or run the exercises on a CPU without Docker or API keys.
 
-Russell, a University of Pittsburgh student, completed this independent, non-credit adaptation of [CMU’s assignment](https://github.com/cmu-agents/assignment-1/blob/main/ASSIGNMENT.md) with AI assistance.
+## How the agents use ReAct
+
+This assignment builds on Yao et al.’s paper [*ReAct: Synergizing Reasoning and Acting in Language Models*](https://arxiv.org/abs/2210.03629). The model reasons about what to try, asks the harness to run a tool and uses the result, called an *observation*, to decide what to do next.
+
+I used the same [`Agent.run()` loop](src/assignment/agent/base.py#L548-L577) for both agents. Each result informs the next decision until the agent finishes or reaches its step limit.
+
+```mermaid
+flowchart LR
+    R["Reason<br/>Choose the next action"]
+    R -->|CodeAgent| C["Act<br/>Run a command"]
+    R -->|ChessAgent| M["Act<br/>Play a move"]
+    C --> O["Observe<br/>Output and exit code"]
+    M --> B["Observe<br/>Board and game status"]
+    O --> R
+    B --> R
+```
+
+In the [chess app repair](tasks/chess-terminal-move/problem_statement.md), the coding agent reproduced a server error after checkmate. It found that the app still asked Black to move after White had won, added a check for a finished game and tested that Black still replied during ordinary play.
 
 ## How the sandbox fits
 
-The Python process on the host calls the model and records each action and result. Docker runs the task commands. We replaced the course’s managed Modal environment with an adapter so we could control image builds, timeouts, port mappings and cleanup in GitHub Codespaces.
+The Python process on the host calls the model and records each action and result. Docker runs the task commands. I replaced the course’s managed Modal environment with a Docker adapter so I could control image builds, timeouts, port mappings and cleanup in GitHub Codespaces.
 
 ```text
 A1   CodeAgent  ─── Environment ──────┐
