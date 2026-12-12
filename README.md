@@ -6,7 +6,7 @@ I built [`agent-sandbox-runtime`](packages/agent-sandbox-runtime/), a Python pac
 
 **[Read the project walkthrough](notebooks/CMU_11_768_Assignment_1_Project_Walkthrough.ipynb)** · [Open in Colab](https://colab.research.google.com/github/xqzr2000/cmu-11-768-assignment-1/blob/main/notebooks/CMU_11_768_Assignment_1_Project_Walkthrough.ipynb)
 
-In the walkthrough, I show how a human engineer would investigate the bug, how the coding agent solved it and how I tested the fix. I also explain my design choices, who contributed what and how the three projects fit together. You can read the saved outputs on GitHub or run the exercises on a CPU without Docker or API keys.
+The walkthrough starts with what I built, the shared agent loop and the sandbox. It then follows the chess bug from reproduction to an independently graded agent fix, covers the two harness decisions I measured and explains what I tried that didn’t stick. Hands-on exercises come at the end. You can read the saved outputs on GitHub or run everything on a CPU without Docker or API keys.
 
 ## How the agents use ReAct
 
@@ -45,6 +45,18 @@ A2   Chart runner ────────────────────�
 | [Patch grader](src/assignment/eval/harness.py) | Applies the proposed fix and public tests in a fresh test environment. No model call is needed to grade a patch. |
 
 **Reuse in A2.** The [A2 dependency file](https://github.com/xqzr2000/cmu-11-768-assignment-2/blob/main/pyproject.toml#L8) pins the runtime to a Git commit. Its [chart runner](https://github.com/xqzr2000/cmu-11-768-assignment-2/blob/main/workflow/sandbox_generate.py#L103-L142) imports `Sandbox` directly, copies in data, runs the plotting code with networking disabled and retrieves the figure. A2 supplies its own agent loop and evaluator.
+
+## What I tried that didn’t stick
+
+The Docker adaptation stayed because it removed an outside dependency. Each alternative I tried added one.
+
+| Tried | What happened | Why I stopped |
+| --- | --- | --- |
+| [Codex CLI](docs/Codex-CLI-Exploration.md) as a third coding agent | After three paid runs, one six-line patch passed 4/4 independent checks. | Codex’s inner sandbox couldn’t run inside my locked-down container. The only working mode gave it full access in a networked container that held an API key. |
+| [Google’s Harness²](docs/Learning-Progress.md) for automatic harness edits | I read the code and started the setup. | Real runs needed a billed Google Cloud project and Tencent’s WorkBuddy benchmark. I kept its Propose → Probe → Compose method as a manual loop for the logger repair. |
+| [OpenCode’s free tier](docs/Coding-Agent-Comparison.md) as a comparison agent | Its free model helped repair the logger, then hit “Free usage limit reached” on every comparison trial. | A free quota can’t support a fair trial count, and I didn’t want to pay for a subscription just for the comparison. |
+
+The [walkthrough’s §7](notebooks/CMU_11_768_Assignment_1_Project_Walkthrough.ipynb) compares the three with the Docker sandbox in more detail.
 
 ## Quickstart
 
